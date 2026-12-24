@@ -559,7 +559,62 @@
       display: block;
     }
 
+    .view3d-entry {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: baseline;
+      gap: 2px 10px;
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 14px;
+      border: 1px solid rgba(255, 224, 138, .5);
+      border-radius: 18px;
+      background: rgba(217, 34, 42, .22);
+      color: var(--ink);
+      cursor: pointer;
+      word-break: keep-all;
+    }
+
+    /* 3D 단추가 들어온 만큼 카드가 낮아진다. 사진 칸도 함께 줄어 하프 전체가 보이게 한다 */
+    .select-grid .select-thumb {
+      min-height: 0;
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    .view3d-entry:hover {
+      background: rgba(217, 34, 42, .34);
+    }
+
+    .view3d-entry strong {
+      font-size: clamp(1rem, 4vw, 1.14rem);
+    }
+
+    .view3d-entry span {
+      color: var(--muted);
+      font-size: clamp(.76rem, 2.6vw, .86rem);
+    }
+
+    .hint-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .hint-actions button {
+      white-space: nowrap;
+    }
+
     @media (max-height: 680px) {
+      .view3d-entry {
+        min-height: 40px;
+        padding: 8px 12px;
+      }
+
+      .view3d-entry span {
+        display: none;
+      }
+
       .select-screen {
         gap: 10px;
       }
@@ -642,6 +697,11 @@
 
       <div id="selectGrid" class="select-grid" aria-label="미니하프 선택"></div>
 
+      <button id="open3dBtn" class="view3d-entry" type="button">
+        <strong>3D로 손 모양 보기</strong>
+        <span>19음 F3~C6</span>
+      </button>
+
       <p class="select-footer">원본 사진은 왜곡 없이 표시되고, 투명한 현 오버레이로 연주됩니다.</p>
     </section>
 
@@ -669,7 +729,10 @@
       <footer class="play-bottom">
         <div class="hint-row">
           <p class="shortcut-hint">숫자 = C4~B4 · Shift+숫자 = C5↑ · Ctrl+숫자 = B3↓</p>
-          <button id="guideToggle" class="guide-toggle" type="button" aria-expanded="false" aria-controls="guidePanel">키표 보기</button>
+          <div class="hint-actions">
+            <button id="hand3dBtn" class="guide-toggle" type="button" hidden>3D 손</button>
+            <button id="guideToggle" class="guide-toggle" type="button" aria-expanded="false" aria-controls="guidePanel">키표 보기</button>
+          </div>
         </div>
         <div id="recentNote" class="recent-note" aria-hidden="true">아직 연주한 음이 없어요</div>
         <div id="guidePanel" class="guide-panel" aria-hidden="true">
@@ -681,6 +744,8 @@
 
       <div id="ariaLive" class="sr-only" aria-live="polite"></div>
     </section>
+
+    <section id="view3dScreen" class="screen view3d" aria-label="3D 손 시범" hidden></section>
   </main>
 
   <script>
@@ -863,7 +928,10 @@
       guideToggle: document.querySelector("#guideToggle"),
       guidePanel: document.querySelector("#guidePanel"),
       keyGrid: document.querySelector("#keyGrid"),
-      calibrationBadge: document.querySelector("#calibrationBadge")
+      calibrationBadge: document.querySelector("#calibrationBadge"),
+      open3dBtn: document.getElementById("open3dBtn"),
+      hand3dBtn: document.getElementById("hand3dBtn"),
+      view3dScreen: document.getElementById("view3dScreen")
     };
 
     let ctx = null;
@@ -1201,6 +1269,7 @@
       els.recentNote.classList.remove("show");
       renderStrings(type);
       renderKeyboardGuide(type);
+      els.hand3dBtn.hidden = type !== "19";
     }
 
     function showSelect() {
@@ -1217,6 +1286,91 @@
       els.playScreen.hidden = false;
       requestAnimationFrame(() => els.backBtn.focus({ preventScroll: true }));
       if (state.calibrating) enableCalibrate();
+    }
+
+    // 3D 손 시범(view3d/). 처음 열 때에만 불러오므로 2D 연주 화면의 첫 로딩은 그대로다
+    const view3d = { open: false, from: "select", pushed: false, module: null, style: null };
+
+    function loadView3d() {
+      if (!view3d.style) {
+        view3d.style = new Promise((resolve, reject) => {
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = "view3d/view3d.css";
+          link.onload = resolve;
+          link.onerror = () => {
+            view3d.style = null;
+            link.remove();
+            reject(new Error("view3d.css"));
+          };
+          document.head.appendChild(link);
+        });
+      }
+      return view3d.style.then(() => import("./view3d/main.js"));
+    }
+
+    function showView3dNotice(text) {
+      els.view3dScreen.innerHTML = '<p style="margin:auto;padding:24px;text-align:center;word-break:keep-all"></p><button type="button" class="back-btn" style="margin:0 auto 48px">← 뒤로</button>';
+      els.view3dScreen.querySelector("p").textContent = text;
+      els.view3dScreen.querySelector("button").addEventListener("click", back3d);
+    }
+
+    async function show3d() {
+      if (view3d.open) return;
+      view3d.open = true;
+      view3d.from = els.playScreen.hidden ? "select" : "play";
+      ensureAudio();
+      state.currentType = null;
+      els.selectScreen.hidden = true;
+      els.playScreen.hidden = true;
+      els.view3dScreen.hidden = false;
+      document.querySelectorAll(".select-card.is-picked").forEach(card => card.classList.remove("is-picked"));
+      try {
+        history.pushState({ view3d: true }, "");
+        view3d.pushed = true;
+      } catch {
+        view3d.pushed = false;
+      }
+      if (!view3d.module) showView3dNotice("3D 화면을 불러오는 중입니다");
+      try {
+        view3d.module = await loadView3d();
+      } catch (error) {
+        console.error(error);
+        if (view3d.open) showView3dNotice("3D 화면을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로 고침해 주세요.");
+        return;
+      }
+      if (!view3d.open) return;
+      view3d.module.open(els.view3dScreen, {
+        context: () => {
+          ensureAudio();
+          return ctx;
+        },
+        volume: () => +els.volumeSlider.value,
+        setVolume: value => {
+          els.volumeSlider.value = value;
+          setVolume(value);
+        },
+        back: back3d
+      });
+    }
+
+    function leave3d() {
+      if (!view3d.open) return;
+      view3d.open = false;
+      view3d.pushed = false;
+      view3d.module?.close();
+      els.view3dScreen.hidden = true;
+      if (view3d.from === "play") {
+        showPlay("19");
+        requestAnimationFrame(() => els.hand3dBtn.focus({ preventScroll: true }));
+      } else {
+        showSelect();
+      }
+    }
+
+    function back3d() {
+      if (view3d.pushed) history.back();
+      else leave3d();
     }
 
     function setupGlissando() {
@@ -1289,6 +1443,11 @@
 
     function bindEvents() {
       els.backBtn.addEventListener("click", showSelect);
+      els.open3dBtn.addEventListener("click", show3d);
+      els.hand3dBtn.addEventListener("click", show3d);
+      addEventListener("popstate", () => {
+        if (view3d.open) leave3d();
+      });
       els.volumeSlider.addEventListener("input", event => setVolume(event.target.value));
       els.guideToggle.addEventListener("click", () => {
         state.guideOpen = !state.guideOpen;
