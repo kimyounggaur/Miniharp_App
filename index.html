@@ -4,9 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#132018">
-  <meta name="description" content="15음, 19음, 21음 미니하프를 키보드와 터치로 연주하는 웹앱">
+  <meta name="description" content="15음, 19음, 21음 미니하프의 운지를 3D 손으로 보고, 직접 연주하고, 퀴즈로 익히는 웹앱">
   <title>미니하프 연주하기</title>
   <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="view3d/view3d.css">
+  <link rel="modulepreload" href="view3d/main.js">
+  <link rel="modulepreload" href="view3d/vendor/three.module.min.js">
   <style>
     :root {
       --bg: #1a1410;
@@ -104,160 +107,10 @@
       border: 0;
     }
 
-    .select-screen {
-      padding: clamp(14px, 4vw, 28px);
-      gap: clamp(12px, 2.6vh, 20px);
-    }
-
-    .select-header {
-      flex: 0 0 auto;
-      padding-top: clamp(8px, 2.5vh, 24px);
-      text-align: center;
-    }
-
-    .eyebrow {
-      margin: 0 0 8px;
-      color: var(--gold);
-      font-size: clamp(.72rem, 2.5vw, .88rem);
-      font-weight: 800;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-    }
-
     h1,
     h2,
     p {
       margin: 0;
-    }
-
-    h1 {
-      font-size: clamp(1.76rem, 7vw, 2.55rem);
-      line-height: 1.08;
-      letter-spacing: 0;
-    }
-
-    .select-header p {
-      max-width: 32ch;
-      margin: 10px auto 0;
-      color: var(--muted);
-      font-size: clamp(.9rem, 3.1vw, 1.04rem);
-      line-height: 1.55;
-      word-break: keep-all;
-    }
-
-    .select-grid {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: grid;
-      grid-template-rows: repeat(3, minmax(0, 1fr));
-      gap: clamp(10px, 2vh, 16px);
-    }
-
-    .select-card {
-      position: relative;
-      display: grid;
-      grid-template-columns: minmax(86px, 32%) minmax(0, 1fr);
-      align-items: center;
-      min-height: 0;
-      width: 100%;
-      padding: clamp(10px, 2.7vw, 16px);
-      border: 1px solid rgba(255, 232, 183, .2);
-      border-radius: 24px;
-      background:
-        linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 44%),
-        rgba(33, 39, 27, .74);
-      box-shadow: 0 18px 42px rgba(0, 0, 0, .22);
-      cursor: pointer;
-      text-align: left;
-      overflow: hidden;
-      transform: translateY(0) scale(1);
-      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
-    }
-
-    .select-card::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
-      pointer-events: none;
-    }
-
-    .select-card:hover,
-    .select-card:focus-visible,
-    .select-card.is-picked {
-      transform: translateY(-4px) scale(1.02);
-      border-color: color-mix(in srgb, var(--accent) 70%, white 14%);
-      box-shadow: 0 22px 48px rgba(0, 0, 0, .3), 0 0 24px color-mix(in srgb, var(--accent) 38%, transparent);
-    }
-
-    .select-thumb {
-      position: relative;
-      height: 100%;
-      min-height: 112px;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      border-radius: 18px;
-      background: rgba(8, 13, 11, .28);
-    }
-
-    .select-thumb img {
-      width: 100%;
-      height: 100%;
-      max-height: 176px;
-      object-fit: contain;
-      display: block;
-      filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .3));
-      -webkit-user-drag: none;
-    }
-
-    .select-copy {
-      min-width: 0;
-      padding-left: clamp(12px, 3vw, 18px);
-    }
-
-    .select-copy h2 {
-      margin-bottom: 8px;
-      font-size: clamp(1.08rem, 4vw, 1.42rem);
-      line-height: 1.16;
-      letter-spacing: 0;
-    }
-
-    .select-copy p {
-      color: var(--muted);
-      font-size: clamp(.79rem, 2.6vw, .95rem);
-      line-height: 1.45;
-      word-break: keep-all;
-    }
-
-    .select-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 12px;
-    }
-
-    .pill {
-      display: inline-grid;
-      place-items: center;
-      min-height: 24px;
-      padding: 4px 8px;
-      border-radius: 999px;
-      color: color-mix(in srgb, var(--accent) 78%, white 22%);
-      background: rgba(255, 255, 255, .07);
-      font-size: .72rem;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    .select-footer {
-      flex: 0 0 auto;
-      color: rgba(243, 236, 221, .74);
-      font-size: clamp(.74rem, 2.6vw, .86rem);
-      text-align: center;
-      line-height: 1.45;
-      word-break: keep-all;
     }
 
     .play-screen {
@@ -559,41 +412,31 @@
       display: block;
     }
 
-    .view3d-entry {
-      flex: 0 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: baseline;
-      gap: 2px 10px;
-      width: 100%;
-      min-height: 46px;
-      padding: 11px 14px;
-      border: 1px solid rgba(255, 224, 138, .5);
-      border-radius: 18px;
-      background: rgba(217, 34, 42, .22);
-      color: var(--ink);
-      cursor: pointer;
+    .view3d-note {
+      margin: auto;
+      padding: 24px;
+      text-align: center;
+      line-height: 1.6;
       word-break: keep-all;
     }
 
-    /* 3D 단추가 들어온 만큼 카드가 낮아진다. 사진 칸도 함께 줄어 하프 전체가 보이게 한다 */
-    .select-grid .select-thumb {
-      min-height: 0;
-      grid-template-rows: minmax(0, 1fr);
+    .view3d-flat {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 0 auto auto;
+      padding: 0 16px 48px;
     }
 
-    .view3d-entry:hover {
-      background: rgba(217, 34, 42, .34);
+    .view3d-note:has(+ .view3d-flat) {
+      margin-bottom: 0;
     }
 
-    .view3d-entry strong {
-      font-size: clamp(1rem, 4vw, 1.14rem);
-    }
-
-    .view3d-entry span {
-      color: var(--muted);
-      font-size: clamp(.76rem, 2.6vw, .86rem);
+    .view3d .view3d-flat button {
+      border: 1px solid rgba(255, 232, 183, .28);
+      border-radius: 999px;
+      padding: 0 16px;
     }
 
     .hint-actions {
@@ -606,41 +449,6 @@
     }
 
     @media (max-height: 680px) {
-      .view3d-entry {
-        min-height: 40px;
-        padding: 8px 12px;
-      }
-
-      .view3d-entry span {
-        display: none;
-      }
-
-      .select-screen {
-        gap: 10px;
-      }
-
-      .select-header {
-        padding-top: 6px;
-      }
-
-      .select-header p,
-      .select-footer {
-        display: none;
-      }
-
-      .select-card {
-        padding: 9px;
-        border-radius: 20px;
-      }
-
-      .select-thumb {
-        min-height: 86px;
-      }
-
-      .select-meta {
-        margin-top: 8px;
-      }
-
       .topbar {
         min-height: 48px;
         padding-bottom: 4px;
@@ -688,26 +496,9 @@
 </head>
 <body>
   <main id="app" aria-label="미니하프 연주 웹앱">
-    <section id="selectScreen" class="screen select-screen" aria-labelledby="selectTitle">
-      <header class="select-header">
-        <p class="eyebrow">Mini Harp Studio</p>
-        <h1 id="selectTitle">🎵 미니하프 연주하기</h1>
-        <p>숫자키로 현을 튕기고, Shift/Ctrl로 높은음·낮은음을 연주해요.</p>
-      </header>
-
-      <div id="selectGrid" class="select-grid" aria-label="미니하프 선택"></div>
-
-      <button id="open3dBtn" class="view3d-entry" type="button">
-        <strong>3D로 손 모양 보기</strong>
-        <span>19음 F3~C6</span>
-      </button>
-
-      <p class="select-footer">원본 사진은 왜곡 없이 표시되고, 투명한 현 오버레이로 연주됩니다.</p>
-    </section>
-
     <section id="playScreen" class="screen play-screen" aria-labelledby="currentTitle" hidden>
       <header class="topbar">
-        <button id="backBtn" class="back-btn" type="button" aria-label="미니하프 다시 선택">← 다시 선택</button>
+        <button id="backBtn" class="back-btn" type="button" aria-label="3D 운지표로 돌아가기">← 3D</button>
         <div class="title-wrap">
           <h2 id="currentTitle">미니하프</h2>
           <p id="currentRange">C Major</p>
@@ -730,7 +521,6 @@
         <div class="hint-row">
           <p class="shortcut-hint">숫자 = C4~B4 · Shift+숫자 = C5↑ · Ctrl+숫자 = B3↓</p>
           <div class="hint-actions">
-            <button id="hand3dBtn" class="guide-toggle" type="button" hidden>3D 손</button>
             <button id="guideToggle" class="guide-toggle" type="button" aria-expanded="false" aria-controls="guidePanel">키표 보기</button>
           </div>
         </div>
@@ -745,12 +535,13 @@
       <div id="ariaLive" class="sr-only" aria-live="polite"></div>
     </section>
 
-    <section id="view3dScreen" class="screen view3d" aria-label="3D 손 시범" hidden></section>
+    <section id="view3dScreen" class="screen view3d" aria-label="3D 운지표">
+      <p class="view3d-note">3D 운지표를 불러오는 중입니다</p>
+    </section>
   </main>
 
   <script>
     const NOTES_15 = ["G3", "A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5", "G5"];
-    const NOTES_19 = ["E3", "F3", "G3", "A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5", "B5"];
     const NOTES_21 = ["C3", "D3", "E3", "F3", "G3", "A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5", "B5"];
 
     const freqFromMidi = midi => +(440 * Math.pow(2, (midi - 69) / 12)).toFixed(2);
@@ -787,6 +578,7 @@
       HIGH: { 1: "C5", 2: "D5", 3: "E5", 4: "F5", 5: "G5", 6: "A5", 7: "B5" }
     };
 
+    // 2D 연주 화면은 15음과 21음에만 있다. 19음은 3D 운지표(view3d/)에서 연주한다
     const HARPS = {
       "15": {
         type: "15",
@@ -818,42 +610,6 @@
         geo: {
           top: { x0: 18.5, y0: 12.1, cx: 43.8, cy: 11.4, x1: 69.5, y1: 13.8 },
           bottom: { x0: 38.8, y0: 83.1, cx: 55.4, cy: 62.8, x1: 68.8, y1: 41.9 }
-        }
-      },
-      "19": {
-        type: "19",
-        name: "19음 미니하프",
-        range: "E3~B5",
-        scale: "C Major",
-        image: "assets/harp-19.jpg",
-        accent: "var(--teal)",
-        aspect: "537 / 780",
-        summary: "E3~B5 · C Major · 균형 잡힌 음역",
-        notes: NOTES_19,
-        strings: [
-          [17.6, 17.6, 51.6, 82.6],
-          [21.0, 18.1, 53.2, 80.1],
-          [24.5, 18.5, 54.9, 77.5],
-          [28.1, 18.7, 56.6, 74.9],
-          [31.7, 18.9, 58.3, 72.3],
-          [35.3, 19.0, 60.0, 69.7],
-          [38.9, 19.1, 61.7, 67.1],
-          [42.5, 19.1, 63.4, 64.5],
-          [46.1, 19.0, 65.1, 61.9],
-          [49.7, 18.9, 66.8, 59.3],
-          [53.3, 18.7, 68.5, 56.7],
-          [56.9, 18.5, 70.2, 54.1],
-          [60.5, 18.2, 71.9, 51.5],
-          [64.1, 17.9, 73.6, 48.9],
-          [67.7, 17.5, 75.3, 46.3],
-          [71.3, 17.1, 77.0, 43.7],
-          [74.9, 16.7, 78.7, 41.1],
-          [78.5, 16.3, 80.4, 38.5],
-          [82.1, 15.9, 82.1, 35.9]
-        ],
-        geo: {
-          top: { x0: 17.5, y0: 17.4, cx: 48.4, cy: 20, x1: 78.6, y1: 17.2 },
-          bottom: { x0: 52.5, y0: 82.4, cx: 64, cy: 59.6, x1: 79.6, y1: 38.6 }
         }
       },
       "21": {
@@ -898,7 +654,6 @@
 
     const OVERRIDES = {
       "15": {},
-      "19": {},
       "21": {}
     };
 
@@ -913,9 +668,7 @@
     };
 
     const els = {
-      selectScreen: document.querySelector("#selectScreen"),
       playScreen: document.querySelector("#playScreen"),
-      selectGrid: document.querySelector("#selectGrid"),
       backBtn: document.querySelector("#backBtn"),
       currentTitle: document.querySelector("#currentTitle"),
       currentRange: document.querySelector("#currentRange"),
@@ -929,8 +682,6 @@
       guidePanel: document.querySelector("#guidePanel"),
       keyGrid: document.querySelector("#keyGrid"),
       calibrationBadge: document.querySelector("#calibrationBadge"),
-      open3dBtn: document.getElementById("open3dBtn"),
-      hand3dBtn: document.getElementById("hand3dBtn"),
       view3dScreen: document.getElementById("view3dScreen")
     };
 
@@ -1227,33 +978,6 @@
       });
     }
 
-    function renderSelectCards() {
-      els.selectGrid.innerHTML = "";
-      Object.values(HARPS).forEach(cfg => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "select-card";
-        card.style.setProperty("--accent", cfg.accent);
-        card.setAttribute("aria-label", `${cfg.name} 선택`);
-        card.innerHTML = `
-          <div class="select-thumb"><img src="${cfg.image}" alt="${cfg.name}" draggable="false"></div>
-          <div class="select-copy">
-            <h2>${cfg.name}</h2>
-            <p>${cfg.summary}</p>
-            <span class="select-meta" aria-hidden="true">
-              <span class="pill">${cfg.range}</span>
-              <span class="pill">${cfg.notes.length} strings</span>
-            </span>
-          </div>
-        `;
-        card.addEventListener("click", () => {
-          card.classList.add("is-picked");
-          setTimeout(() => showPlay(cfg.type), 220);
-        });
-        els.selectGrid.appendChild(card);
-      });
-    }
-
     function renderHarp(type) {
       const cfg = HARPS[type];
       state.currentType = type;
@@ -1269,77 +993,20 @@
       els.recentNote.classList.remove("show");
       renderStrings(type);
       renderKeyboardGuide(type);
-      els.hand3dBtn.hidden = type !== "19";
     }
 
-    function showSelect() {
-      state.currentType = null;
-      els.playScreen.hidden = true;
-      els.selectScreen.hidden = false;
-      document.querySelectorAll(".select-card.is-picked").forEach(card => card.classList.remove("is-picked"));
-      requestAnimationFrame(() => document.querySelector(".select-card")?.focus({ preventScroll: true }));
-    }
-
-    function showPlay(type) {
-      renderHarp(type);
-      els.selectScreen.hidden = true;
-      els.playScreen.hidden = false;
-      requestAnimationFrame(() => els.backBtn.focus({ preventScroll: true }));
-      if (state.calibrating) enableCalibrate();
-    }
-
-    // 3D 손 시범(view3d/). 처음 열 때에만 불러오므로 2D 연주 화면의 첫 로딩은 그대로다
-    const view3d = { open: false, from: "select", pushed: false, module: null, style: null };
-
-    function loadView3d() {
-      if (!view3d.style) {
-        view3d.style = new Promise((resolve, reject) => {
-          const link = document.createElement("link");
-          link.rel = "stylesheet";
-          link.href = "view3d/view3d.css";
-          link.onload = resolve;
-          link.onerror = () => {
-            view3d.style = null;
-            link.remove();
-            reject(new Error("view3d.css"));
-          };
-          document.head.appendChild(link);
-        });
-      }
-      return view3d.style.then(() => import("./view3d/main.js"));
-    }
-
-    function showView3dNotice(text) {
-      els.view3dScreen.innerHTML = '<p style="margin:auto;padding:24px;text-align:center;word-break:keep-all"></p><button type="button" class="back-btn" style="margin:0 auto 48px">← 뒤로</button>';
-      els.view3dScreen.querySelector("p").textContent = text;
-      els.view3dScreen.querySelector("button").addEventListener("click", back3d);
-    }
+    // 앱을 열면 나오는 3D 운지표(view3d/). 배우기, 직접 연주, 퀴즈, 인쇄가 이 안에 있다
+    const view3d = { module: null, pushed: false };
 
     async function show3d() {
-      if (view3d.open) return;
-      view3d.open = true;
-      view3d.from = els.playScreen.hidden ? "select" : "play";
-      ensureAudio();
-      state.currentType = null;
-      els.selectScreen.hidden = true;
-      els.playScreen.hidden = true;
-      els.view3dScreen.hidden = false;
-      document.querySelectorAll(".select-card.is-picked").forEach(card => card.classList.remove("is-picked"));
       try {
-        history.pushState({ view3d: true }, "");
-        view3d.pushed = true;
-      } catch {
-        view3d.pushed = false;
-      }
-      if (!view3d.module) showView3dNotice("3D 화면을 불러오는 중입니다");
-      try {
-        view3d.module = await loadView3d();
+        view3d.module ??= await import("./view3d/main.js");
       } catch (error) {
         console.error(error);
-        if (view3d.open) showView3dNotice("3D 화면을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로 고침해 주세요.");
+        show3dProblem();
         return;
       }
-      if (!view3d.open) return;
+      if (!els.playScreen.hidden) return;
       view3d.module.open(els.view3dScreen, {
         context: () => {
           ensureAudio();
@@ -1348,29 +1015,52 @@
         volume: () => +els.volumeSlider.value,
         setVolume: value => {
           els.volumeSlider.value = value;
-          setVolume(value);
+          if (ctx) setVolume(value);
         },
-        back: back3d
+        flat: showPlay
       });
     }
 
-    function leave3d() {
-      if (!view3d.open) return;
-      view3d.open = false;
-      view3d.pushed = false;
-      view3d.module?.close();
-      els.view3dScreen.hidden = true;
-      if (view3d.from === "play") {
-        showPlay("19");
-        requestAnimationFrame(() => els.hand3dBtn.focus({ preventScroll: true }));
-      } else {
-        showSelect();
-      }
+    function show3dProblem() {
+      els.view3dScreen.innerHTML = '<p class="view3d-note">3D 운지표를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로 고침해 주세요. 15음과 21음은 2D 화면으로 연주할 수 있습니다.</p><div class="view3d-flat"></div>';
+      Object.keys(HARPS).forEach(type => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "back-btn";
+        button.textContent = `${type}음 2D로 연주`;
+        button.addEventListener("click", () => showPlay(type));
+        els.view3dScreen.querySelector(".view3d-flat").appendChild(button);
+      });
     }
 
-    function back3d() {
+    // 15음, 21음의 2D 연주 화면. 3D에서 들어오고 3D로 돌아간다
+    function showPlay(type) {
+      view3d.module?.close();
+      renderHarp(type);
+      els.view3dScreen.hidden = true;
+      els.playScreen.hidden = false;
+      try {
+        history.pushState({ play: type }, "");
+        view3d.pushed = true;
+      } catch {
+        view3d.pushed = false;
+      }
+      requestAnimationFrame(() => els.backBtn.focus({ preventScroll: true }));
+      if (state.calibrating) enableCalibrate();
+    }
+
+    function leavePlay() {
+      if (els.playScreen.hidden) return;
+      state.currentType = null;
+      view3d.pushed = false;
+      els.playScreen.hidden = true;
+      els.view3dScreen.hidden = false;
+      show3d();
+    }
+
+    function backTo3d() {
       if (view3d.pushed) history.back();
-      else leave3d();
+      else leavePlay();
     }
 
     function setupGlissando() {
@@ -1419,35 +1109,29 @@
       console.assert(M("Digit1", {}, "15") === "C4");
       console.assert(M("Digit7", {}, "21") === "B4");
       console.assert(M("Digit8", {}, "21") === null);
-      console.assert(M("Numpad1", {}, "19") === "C4");
+      console.assert(M("Numpad1", {}, "15") === "C4");
       console.assert(M("Digit5", { s: 1 }, "15") === "G5");
       console.assert(M("Digit6", { s: 1 }, "15") === null);
-      console.assert(M("Digit7", { s: 1 }, "19") === "B5");
       console.assert(M("Digit7", { s: 1 }, "21") === "B5");
       console.assert(M("Digit5", { c: 1 }, "15") === "G3");
       console.assert(M("Digit4", { c: 1 }, "15") === null);
-      console.assert(M("Digit3", { c: 1 }, "19") === "E3");
-      console.assert(M("Digit2", { c: 1 }, "19") === null);
+      console.assert(M("Digit1", {}, "19") === null);
       console.assert(M("Digit1", { c: 1 }, "21") === "C3");
       console.assert(M("Digit7", { c: 1 }, "21") === "B3");
       console.assert(M("Digit5", { c: 1 }, "21") === "G3" && M("Digit5", {}, "21") === "G4" && M("Digit5", { s: 1 }, "21") === "G5");
       console.assert(M("Digit4", { s: 1, c: 1 }, "21") === null);
       console.assert(M("Digit1", { a: 1 }, "21") === null);
       console.assert(M("Digit1", { m: 1 }, "21") === null);
-      console.assert(NOTES_15.length === 15 && NOTES_19.length === 19 && NOTES_21.length === 21);
-      console.assert([...NOTES_15, ...NOTES_19, ...NOTES_21].every(note => NOTE[note]));
-      console.assert(NOTES_15.every(note => NOTES_19.includes(note)) && NOTES_19.every(note => NOTES_21.includes(note)));
+      console.assert(NOTES_15.length === 15 && NOTES_21.length === 21);
+      console.assert([...NOTES_15, ...NOTES_21].every(note => NOTE[note]));
+      console.assert(NOTES_15.every(note => NOTES_21.includes(note)));
       console.assert(Object.values(HARPS).every(harp => !harp.strings || harp.strings.length === harp.notes.length));
       console.info("[mini-harp] mapping tests passed");
     }
 
     function bindEvents() {
-      els.backBtn.addEventListener("click", showSelect);
-      els.open3dBtn.addEventListener("click", show3d);
-      els.hand3dBtn.addEventListener("click", show3d);
-      addEventListener("popstate", () => {
-        if (view3d.open) leave3d();
-      });
+      els.backBtn.addEventListener("click", backTo3d);
+      addEventListener("popstate", leavePlay);
       els.volumeSlider.addEventListener("input", event => setVolume(event.target.value));
       els.guideToggle.addEventListener("click", () => {
         state.guideOpen = !state.guideOpen;
@@ -1466,13 +1150,12 @@
       });
     }
 
-    renderSelectCards();
     bindEvents();
     setupGlissando();
+    show3d();
     window.MiniHarpApp = {
       NOTE,
       NOTES_15,
-      NOTES_19,
       NOTES_21,
       MAP,
       HARPS,

@@ -14,7 +14,7 @@ export const OCT = 7;
 export function canBoth(a, b, count) { return b + OCT < count ? 0 : a - OCT >= 0 ? -OCT : null; } // 왼손이 맡을 자리(그대로 또는 한 옥타브 아래)
 
 // 묶음 하나: r 손가락 수, s 가장 낮은 줄, i 손자리(4번이 놓일 줄), dir 1 올라가기 · -1 내려가기, notes·fs 뜯는 차례대로의 줄과 손가락(0 = 4번 … 3 = 1번), link 같은 손의 앞 묶음에서 이어지는 방법
-export function makePlan(mode, a, b, count, way = "up") { // a, b: 가장 낮은 줄과 가장 높은 줄(0 = F3). way: up 올라가기, down 내려가기, round 오르내리기(가장 높은 음은 한 번)
+export function makePlan(mode, a, b, count, way = "up") { // a, b: 가장 낮은 줄과 가장 높은 줄(0 = 그 하프의 첫 줄). way: up 올라가기, down 내려가기, round 오르내리기(가장 높은 음은 한 번)
   const n = b - a + 1, alone = mode === "turn" && n <= 4, near = canBoth(a, b, count) ?? 0;
   const lay = (from, hand) => { let s = from; return sizes(n).map((r, k) => { const g = { r, s, i: s + r - 4, spot: k, hand }; s += r; return g; }); };
   const run = (low) => { // low: 낮은 묶음부터 늘어놓은 자리. 올라갔다가 내려오는 차례로 편다
@@ -33,9 +33,9 @@ export function makePlan(mode, a, b, count, way = "up") { // a, b: 가장 낮은
 }
 
 // 한 손이 계이름을 넘기며 오르내리는 동안의 손 높이. 줄을 붙든 손끝이 미끄러지지 않으려면 줄 하나마다 똑같이 올라가야 한다. 자리마다 정한 높이(rise)에 가장 가까운 곧은 선을 고른다
-export function slope(D, list) {
-  const { step, low, high } = D.under, is = [...new Set(list.map((g) => g.i))].sort((x, y) => x - y), lo = Math.max(...is.map((i) => low[i + 2] - step * i)), hi = Math.min(...is.map((i, n) => (n || i > 2 ? high[i + 2] - step * i : 999)));      // 하프 몸통에 닿지 않는 범위
-  return Math.min(hi, Math.max(lo, is.reduce((a, i) => a + D.rise[i] - step * i, 0) / is.length));
+export function slope(D, list) { // low·high·first: 자리마다 하프 몸통에 닿지 않는 높이의 범위(자리 -2부터). first는 첫 묶음처럼 넘어오지 않고 바로 놓는 자리의 위쪽 끝이다
+  const { step, low, high, first } = D.under, is = [...new Set(list.map((g) => g.i))].sort((x, y) => x - y), lo = Math.max(...is.map((i) => low[i + 2] - step * i)), hi = Math.min(...is.map((i, n) => (n ? high : first)[i + 2] - step * i));
+  return Math.min(hi, Math.max(lo, is.reduce((a, i) => a + D.rise[i + 3] - step * i, 0) / is.length));
 }
 
 export class Show {
